@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skate Haus × Giant Rocket Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/recharts@2.5.0/umd/Recharts.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+    const { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } = Recharts;
+
+    // Local Storage Hook
+    const useLocalStorage = (key, initialValue) => {
+      const [value, setValue] = useState(() => {
+        try {
+          const item = localStorage.getItem(key);
+          return item ? JSON.parse(item) : initialValue;
+        } catch (e) { 
+          return initialValue; 
+        }
+      });
+      
+      useEffect(() => {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          console.log('Could not save to localStorage');
+        }
+      }, [key, value]);
+      
+      return [value, setValue];
+    };
+
+    // Default Data
+    const defaultGrants = [
+      { id: 1, funder: 'YouthBridge Community Foundation', type: 'Local', deadline: 'Invitation Only', status: 'draft', assigned: 'Rhonda', notes: 'Prepare Heritage Grant Letter', amount_requested: 75000, amount_received: 0 },
+      { id: 2, funder: 'St. Louis Community Foundation', type: 'Regional', deadline: 'Rolling', status: 'draft', assigned: 'Kiarla', notes: 'Send partnership intro letter', amount_requested: 25000, amount_received: 0 },
+      { id: 3, funder: 'Dana Brown Charitable Trust', type: 'Local', deadline: 'March / Sept', status: 'draft', assigned: 'Rhonda', notes: 'Ideal for STEM-to-Skate', amount_requested: 50000, amount_received: 0 },
+      { id: 4, funder: 'Deaconess Foundation', type: 'Regional', deadline: 'Annual', status: 'draft', assigned: 'Kiarla', notes: 'Giant Rocket inclusion program', amount_requested: 50000, amount_received: 0 },
+      { id: 5, funder: 'Ameren Charitable Trust', type: 'Corporate', deadline: 'Quarterly', status: 'submitted', assigned: 'Rhonda', notes: 'STEM-to-Skate funding', amount_requested: 25000, amount_received: 0 },
+      { id: 6, funder: 'USDA RCDI', type: 'Federal', deadline: 'April 2025', status: 'draft', assigned: 'Rhonda', notes: 'Afterschool hub expansion', amount_requested: 150000, amount_received: 0 },
+      { id: 7, funder: 'ORLP', type: 'Federal', deadline: 'Nov 2029', status: 'draft', assigned: 'Kiarla', notes: 'Outdoor rink expansion', amount_requested: 250000, amount_received: 0 },
+      { id: 8, funder: 'National Recreation Foundation', type: 'National', deadline: 'Invitation Only', status: 'submitted', assigned: 'Rhonda', notes: 'Follow up request', amount_requested: 50000, amount_received: 0 },
+      { id: 9, funder: 'Target Foundation', type: 'Corporate', deadline: 'Quarterly', status: 'draft', assigned: 'Kiarla', notes: 'Inclusion night sponsorship', amount_requested: 15000, amount_received: 0 },
+      { id: 10, funder: 'Nike Community Impact', type: 'Corporate', deadline: 'March 2025', status: 'draft', assigned: 'Kiarla', notes: 'Free Skate Fridays', amount_requested: 15000, amount_received: 0 },
+    ];
+
+    const defaultPartners = [
+      { id: 1, name: 'Boys & Girls Club', category: 'Partner', ask: 500, status: 'contacted', assigned: 'Rhonda', amount_pledged: 0, amount_received: 0 },
+      { id: 2, name: 'YMCA Greater St. Louis', category: 'Partner', ask: 5000, status: 'prospect', assigned: 'Kiarla', amount_pledged: 0, amount_received: 0 },
+      { id: 3, name: 'Ameren Missouri', category: 'Corporate Sponsor', ask: 10000, status: 'active', assigned: 'Rhonda', amount_pledged: 10000, amount_received: 10000 },
+      { id: 4, name: 'Emerson Charitable Trust', category: 'Corporate Sponsor', ask: 15000, status: 'prospect', assigned: 'Kiarla', amount_pledged: 0, amount_received: 0 },
+      { id: 5, name: 'Schnucks Markets', category: 'Local Sponsor', ask: 5000, status: 'prospect', assigned: 'Rhonda', amount_pledged: 0, amount_received: 0 },
+      { id: 6, name: 'BJC Healthcare', category: 'Corporate Sponsor', ask: 10000, status: 'prospect', assigned: 'Kiarla', amount_pledged: 0, amount_received: 0 },
+    ];
+
+    const defaultKPIs = [
+      { month: 'Jan', skatehaus: 0, giantrocket: 0, memberships: 0, parties: 0, target: 50000 },
+      { month: 'Feb', skatehaus: 0, giantrocket: 0, memberships: 0, parties: 0, target: 60000 },
+      { month: 'Mar', skatehaus: 0, giantrocket: 0, memberships: 0, parties: 0, target: 75000 },
+      { month: 'Apr', skatehaus: 0, giantrocket: 0, memberships: 0, parties: 0, target: 100000 },
+      { month: 'May', skatehaus: 0, giantrocket: 0, memberships: 0, parties: 0, target: 90000 },
+      { month: 'Jun', skatehaus: 0, giantrocket: 0, memberships: 0, parties: 0, target: 125000 },
+    ];
+
+    const defaultAttendance = [
+      { week: 'Week 1', openSkate: 0, sensorySkate: 0, parties: 0, fieldTrips: 0, afterschool: 0 },
+      { week: 'Week 2', openSkate: 0, sensorySkate: 0, parties: 0, fieldTrips: 0, afterschool: 0 },
+      { week: 'Week 3', openSkate: 0, sensorySkate: 0, parties: 0, fieldTrips: 0, afterschool: 0 },
+      { week: 'Week 4', openSkate: 0, sensorySkate: 0, parties: 0, fieldTrips: 0, afterschool: 0 },
+    ];
+
+    const defaultOutcomes = { 
+      familiesServed: 0, familiesTarget: 10000, 
+      surveysCollected: 0, surveysTarget: 500, 
+      coachesTrained: 0, coachesTarget: 25, 
+      sensoryZones: 0, sensoryZonesTarget: 3 
+    };
+
+    const defaultTasks = [
+      { id: 1, title: 'Logs complete', completed: false, category: 'daily', assigned: 'Admin' },
+      { id: 2, title: 'Proof uploaded', completed: false, category: 'daily', assigned: 'Admin' },
+      { id: 3, title: 'AI outputs reviewed', completed: false, category: 'daily', assigned: 'Admin' },
+      { id: 4, title: 'Summaries sent', completed: false, category: 'daily', assigned: 'Admin' },
+    ];
+
+    const roles = [
+      { id: 1, name: 'Rhonda', title: 'Co-Founder', color: 'bg-purple-500' },
+      { id: 2, name: 'Kiarla', title: 'Co-Founder', color: 'bg-blue-500' },
+      { id: 3, name: 'Admin', title: 'Administrative Assistant', color: 'bg-green-500' },
+      { id: 4, name: 'Marketing', title: 'Marketing Team', color: 'bg-pink-500' },
+    ];
+
+    const contentCalendar = [
+      { day: 'Mon', skatehaus: 'Schedule/Hours + Prepay', giantrocket: 'Impact story', email: 'Weekly What\'s Up', outreach: 'Sponsor follow-ups' },
+      { day: 'Tue', skatehaus: 'Party spotlight', giantrocket: 'Program explainer', email: '-', outreach: 'School outreach' },
+      { day: 'Wed', skatehaus: 'Merch highlight', giantrocket: 'Behind scenes', email: 'Mid-week flash', outreach: 'Foundation contact' },
+      { day: 'Thu', skatehaus: 'Corporate invite', giantrocket: 'Sensory promo', email: 'Sponsor sequence', outreach: 'Corporate calls' },
+      { day: 'Fri', skatehaus: 'Weekend hype', giantrocket: 'Field trip', email: 'Weekend reminder', outreach: 'Community orgs' },
+      { day: 'Sat', skatehaus: 'Event coverage', giantrocket: 'Family wins', email: '-', outreach: 'On-site asks' },
+      { day: 'Sun', skatehaus: 'Family recap', giantrocket: 'Sensory coverage', email: '-', outreach: 'Collect surveys' },
+    ];
+
+    const COLORS = ['#6366f1', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6'];
+
+    // Components
+    const EditableCell = ({ value, onChange, prefix = '' }) => {
+      const [editing, setEditing] = useState(false);
+      const [temp, setTemp] = useState(value);
+
+      const save = () => {
+        onChange(parseFloat(temp) || 0);
+        setEditing(false);
+      };
+
+      if (editing) {
+        return (
+          <input 
+            type="number" 
+            value={temp} 
+            onChange={(e) => setTemp(e.target.value)}
+            onBlur={save} 
+            onKeyPress={(e) => e.key === 'Enter' && save()}
+            className="w-full p-1 border-2 border-indigo-400 rounded text-sm text-right focus:outline-none"
+            autoFocus 
+          />
+        );
+      }
+      return (
+        <div 
+          onClick={() => { setTemp(value); setEditing(true); }} 
+          className="cursor-pointer hover:bg-indigo-50 p-1 rounded text-right min-w-16 transition-colors"
+        >
+          {prefix}{typeof value === 'number' ? value.toLocaleString() : value}
+        </div>
+      );
+    };
+
+    const ProgressBar = ({ current, target, color = 'bg-indigo-500' }) => {
+      const pct = target > 0 ? Math.min((current / target) * 100, 100) : 0;
+      return (
+        <div className="w-full bg-gray-200 rounded-full h-2">
+          <div className={`h-2 rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
+        </div>
+      );
+    };
+
+    const StatCard = ({ title, value, subtitle, color }) => (
+      <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+        <p className="text-gray-500 text-xs font-medium">{title}</p>
+        <p className="text-xl font-bold text-gray-800 mt-1">{value}</p>
+        {subtitle && <p className="text-xs text-gray-400 mt-1">{subtitle}</p>}
+        <div className={`h-1 ${color} rounded mt-2`}></div>
+      </div>
+    );
+
+    // Main Dashboard
+    const Dashboard = () => {
+      const [activeTab, setActiveTab] = useState('overview');
+      const [grants, setGrants] = useLocalStorage('sh_grants', defaultGrants);
+      const [partners, setPartners] = useLocalStorage('sh_partners', defaultPartners);
+      const [kpis, setKpis] = useLocalStorage('sh_kpis', defaultKPIs);
+      const [attendance, setAttendance] = useLocalStorage('sh_attendance', defaultAttendance);
+      const [outcomes, setOutcomes] = useLocalStorage('sh_outcomes', defaultOutcomes);
+      const [tasks, setTasks] = useLocalStorage('sh_tasks', defaultTasks);
+      const [notes, setNotes] = useLocalStorage('sh_notes', '');
+      const [newTaskTitle, setNewTaskTitle] = useState('');
+      const [newTaskAssigned, setNewTaskAssigned] = useState('Admin');
+      const [lastSaved, setLastSaved] = useState(new Date());
+
+      const tabs = [
+        { id: 'overview', label: 'Overview', emoji: '📊' },
+        { id: 'revenue', label: 'Revenue', emoji: '💰' },
+        { id: 'attendance', label: 'Attendance', emoji: '👥' },
+        { id: 'outcomes', label: 'Outcomes', emoji: '🎯' },
+        { id: 'tasks', label: 'Tasks', emoji: '✅' },
+        { id: 'grants', label: 'Grants', emoji: '🏆' },
+        { id: 'partners', label: 'Partners', emoji: '🤝' },
+        { id: 'content', label: 'Content', emoji: '📱' },
+        { id: 'tools', label: 'Tools', emoji: '🔧' },
+      ];
+
+      // Calculations
+      const totalRevenue = kpis.reduce((sum, k) => sum + k.skatehaus + k.giantrocket + k.memberships + k.parties, 0);
+      const totalTarget = kpis.reduce((sum, k) => sum + k.target, 0);
+      const revenueProgress = totalTarget > 0 ? ((totalRevenue / totalTarget) * 100).toFixed(1) : 0;
+      const totalGrantsRequested = grants.reduce((sum, g) => sum + g.amount_requested, 0);
+      const totalGrantsReceived = grants.reduce((sum, g) => sum + g.amount_received, 0);
+      const grantsAwarded = grants.filter(g => g.amount_received > 0).length;
+      const totalSponsorPledged = partners.reduce((sum, p) => sum + p.amount_pledged, 0);
+      const totalSponsorReceived = partners.reduce((sum, p) => sum + p.amount_received, 0);
+      const totalAttendance = attendance.reduce((sum, a) => sum + a.openSkate + a.sensorySkate + a.parties + a.fieldTrips + a.afterschool, 0);
+
+      const chartData = kpis.map(k => ({
+        month: k.month,
+        actual: k.skatehaus + k.giantrocket + k.memberships + k.parties,
+        target: k.target,
+      }));
+
+      // Functions
+      const markSaved = () => setLastSaved(new Date());
+
+      const toggleTask = (id) => {
+        setTasks(tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+        markSaved();
+      };
+
+      const addTask = () => {
+        if (!newTaskTitle.trim()) return;
+        setTasks([...tasks, { id: Date.now(), title: newTaskTitle, completed: false, category: 'custom', assigned: newTaskAssigned }]);
+        setNewTaskTitle('');
+        markSaved();
+      };
+
+      const deleteTask = (id) => {
+        setTasks(tasks.filter(t => t.id !== id));
+        markSaved();
+      };
+
+      const updateKPI = (index, field, value) => {
+        const updated = [...kpis];
+        updated[index][field] = value;
+        setKpis(updated);
+        markSaved();
+      };
+
+      const updateAttendance = (index, field, value) => {
+        const updated = [...attendance];
+        updated[index][field] = value;
+        setAttendance(updated);
+        markSaved();
+      };
+
+      const updateGrant = (id, field, value) => {
+        setGrants(grants.map(g => g.id === id ? { ...g, [field]: value } : g));
+        markSaved();
+      };
+
+      const updatePartner = (id, field, value) => {
+        setPartners(partners.map(p => p.id === id ? { ...p, [field]: value } : p));
+        markSaved();
+      };
+
+      const updateOutcome = (field, value) => {
+        setOutcomes({ ...outcomes, [field]: value });
+        markSaved();
+      };
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-50 to-indigo-50 p-3">
+          {/* Header */}
+          <header className="bg-white rounded-xl shadow-sm border border-gray-100 px-4 py-3 mb-3">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-xl flex items-center justify-center text-xl">🛼</div>
+                <div>
+                  <h1 className="text-lg font-bold text-gray-800">Skate Haus × Giant Rocket</h1>
+                  <p className="text-xs text-gray-500">Click any number to edit • Auto-saves</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-green-600">
+                <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                <span>Saved {lastSaved.toLocaleTimeString()}</span>
+              </div>
+            </div>
+          </header>
+
+          {/* Mission Loop */}
+          <div className="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl p-3 mb-3 text-white">
+            <div className="flex items-center justify-center gap-2 text-sm font-medium flex-wrap">
+              <span>💰 Money</span><span>→</span><span>🎯 Mission</span><span>→</span><span>💎 Value</span><span>→</span><span>💰 More Money</span>
+            </div>
+          </div>
+
+          {/* Tabs */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-1.5 mb-3 overflow-x-auto">
+            <div className="flex gap-1 min-w-max">
+              {tabs.map((tab) => (
+                <button 
+                  key={tab.id} 
+                  onClick={() => setActiveTab(tab.id)} 
+                  className={`px-3 py-1.5 rounded-lg transition-all whitespace-nowrap text-sm font-medium ${
+                    activeTab === tab.id 
+                      ? 'bg-indigo-500 text-white shadow-md' 
+                      : 'text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  {tab.emoji} {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* OVERVIEW TAB */}
+          {activeTab === 'overview' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <StatCard title="Total Revenue" value={`$${totalRevenue.toLocaleString()}`} subtitle={`${revenueProgress}% of target`} color="bg-green-500" />
+                <StatCard title="Grants Received" value={`$${totalGrantsReceived.toLocaleString()}`} subtitle={`${grantsAwarded} awarded`} color="bg-purple-500" />
+                <StatCard title="Sponsor Revenue" value={`$${totalSponsorReceived.toLocaleString()}`} subtitle={`$${totalSponsorPledged.toLocaleString()} pledged`} color="bg-blue-500" />
+                <StatCard title="Total Attendance" value={totalAttendance.toLocaleString()} subtitle="this month" color="bg-amber-500" />
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                  <h3 className="text-md font-semibold text-gray-800 mb-3">📈 Revenue vs Target</h3>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <BarChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                      <XAxis dataKey="month" stroke="#9ca3af" fontSize={11} />
+                      <YAxis stroke="#9ca3af" fontSize={11} tickFormatter={(v) => `$${v/1000}k`} />
+                      <Tooltip formatter={(v) => `$${v.toLocaleString()}`} />
+                      <Legend />
+                      <Bar dataKey="actual" fill="#22c55e" name="Actual" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="target" fill="#e5e7eb" name="Target" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
+                <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                  <h3 className="text-md font-semibold text-gray-800 mb-3">🎯 Program Outcomes</h3>
+                  <div className="space-y-3">
+                    <div>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span>Families Served</span>
+                        <span className="font-medium">{outcomes.familiesServed.toLocaleString()} / {outcomes.familiesTarget.toLocaleString()}</span>
+                      </div>
+                      <ProgressBar current={outcomes.familiesServed} target={outcomes.familiesTarget} color="bg-purple-500" />
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span>Surveys Collected</span>
+                        <span className="font-medium">{outcomes.surveysCollected} / {outcomes.surveysTarget}</span>
+                      </div>
+                      <ProgressBar current={outcomes.surveysCollected} target={outcomes.surveysTarget} color="bg-blue-500" />
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span>Coaches Trained</span>
+                        <span className="font-medium">{outcomes.coachesTrained} / {outcomes.coachesTarget}</span>
+                      </div>
+                      <ProgressBar current={outcomes.coachesTrained} target={outcomes.coachesTarget} color="bg-green-500" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Admin Checklist */}
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                <h3 className="text-md font-semibold text-amber-800 mb-2">📋 Admin Daily Checklist</h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                  {tasks.filter(t => t.category === 'daily').map(task => (
+                    <div 
+                      key={task.id} 
+                      onClick={() => toggleTask(task.id)} 
+                      className="flex items-center gap-2 p-2 bg-white rounded-lg cursor-pointer hover:bg-amber-100 transition-colors"
+                    >
+                      <span className={`w-5 h-5 rounded border-2 flex items-center justify-center text-xs ${
+                        task.completed ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300'
+                      }`}>
+                        {task.completed && '✓'}
+                      </span>
+                      <span className={`text-sm ${task.completed ? 'line-through text-gray-400' : 'text-gray-700'}`}>
+                        {task.title}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* REVENUE TAB */}
+          {activeTab === 'revenue' && (
+            <div className="space-y-4">
+              <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                <h3 className="text-md font-semibold text-gray-800 mb-1">💰 Monthly Revenue Entry</h3>
+                <p className="text-xs text-gray-500 mb-3">Click any cell to enter actual revenue numbers</p>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b bg-gray-50">
+                        <th className="text-left py-2 px-2 font-semibold">Month</th>
+                        <th className="text-right py-2 px-2 font-semibold">SkateHaus</th>
+                        <th className="text-right py-2 px-2 font-semibold">Giant Rocket</th>
+                        <th className="text-right py-2 px-2 font-semibold">Memberships</th>
+                        <th className="text-right py-2 px-2 font-semibold">Parties</th>
+                        <th className="text-right py-2 px-2 bg-indigo-50 font-semibold">Total</th>
+                        <th className="text-right py-2 px-2 font-semibold">Target</th>
+                        <th className="text-right py-2 px-2 font-semibold">%</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {kpis.map((k, i) => {
+                        const total = k.skatehaus + k.giantrocket + k.memberships + k.parties;
+                        const pct = k.target > 0 ? ((total / k.target) * 100).toFixed(0) : 0;
+                        return (
+                          <tr key={i} className="border-b hover:bg-gray-50">
+                            <td className="py-2 px-2 font-medium">{k.month}</td>
+                            <td className="py-2 px-2"><EditableCell value={k.skatehaus} onChange={(v) => updateKPI(i, 'skatehaus', v)} prefix="$" /></td>
+                            <td className="py-2 px-2"><EditableCell value={k.giantrocket} onChange={(v) => updateKPI(i, 'giantrocket', v)} prefix="$" /></td>
+                            <td className="py-2 px-2"><EditableCell value={k.memberships} onChange={(v) => updateKPI(i, 'memberships', v)} prefix="$" /></td>
+                            <td className="py-2 px-2"><EditableCell value={k.parties} onChange={(v) => updateKPI(i, 'parties', v)} prefix="$" /></td>
+                            <td className="py-2 px-2 bg-indigo-50 font-bold text-right">${total.toLocaleString()}</td>
+                            <td className="py-2 px-2"><EditableCell value={k.target} onChange={(v) => updateKPI(i, 'target', v)} prefix="$" /></td>
+                            <td className="py-2 px-2 text-right">
+                              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                                pct >= 100 ? 'bg-green-100 text-green-700' : pct >= 50 ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'
+                              }`}>{pct}%</span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-gray-100 font-bold">
+                        <td className="py-2 px-2">TOTAL</td>
+                        <td className="py-2 px-2 text-right">${kpis.reduce((s, k) => s + k.skatehaus, 0).toLocaleString()}</td>
+                        <td className="py-2 px-2 text-right">${kpis.reduce((s, k) => s + k.giantrocket, 0).toLocaleString()}</td>
+                        <td className="py-2 px-2 text-right">${kpis.reduce((s, k) => s + k.memberships, 0).toLocaleString()}</td>
+                        <td className="py-2 px-2 text-right">${kpis.reduce((s, k) => s + k.parties, 0).toLocaleString()}</td>
+                        <td className="py-2 px-2 text-right bg-indigo-100">${totalRevenue.toLocaleString()}</td>
+                        <td className="py-2 px-2 text-right">${totalTarget.toLocaleString()}</td>
+                        <td className="py-2 px-2 text-right">{revenueProgress}%</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ATTENDANCE TAB */}
+          {activeTab === 'attendance' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <StatCard title="Total Attendance" value={totalAttendance.toLocaleString()} color="bg-indigo-500" />
+                <StatCard title="Sensory Skate" value={attendance.reduce((s, a) => s + a.sensorySkate, 0).toLocaleString()} color="bg-purple-500" />
+                <StatCard title="Open Skate" value={attendance.reduce((s, a) => s + a.openSkate, 0).toLocaleString()} color="bg-blue-500" />
+                <StatCard title="Field Trips" value={attendance.reduce((s, a) => s + a.fieldTrips, 0).toLocaleString()} color="bg-green-500" />
+              </div>
+
+              <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                <h3 className="text-md font-semibold text-gray-800 mb-3">👥 Weekly Attendance</h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b bg-gray-50">
+                        <th className="text-left py-2 px-2 font-semibold">Week</th>
+                        <th className="text-right py-2 px-2 font-semibold">Open Skate</th>
+                        <th className="text-right py-2 px-2 font-semibold">Sensory Skate</th>
+                        <th className="text-right py-2 px-2 font-semibold">Parties</th>
+                        <th className="text-right py-2 px-2 font-semibold">Field Trips</th>
+                        <th className="text-right py-2 px-2 font-semibold">Afterschool</th>
+                        <th className="text-right py-2 px-2 bg-indigo-50 font-semibold">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {attendance.map((a, i) => {
+                        const total = a.openSkate + a.sensorySkate + a.parties + a.fieldTrips + a.afterschool;
+                        return (
+                          <tr key={i} className="border-b hover:bg-gray-50">
+                            <td className="py-2 px-2 font-medium">{a.week}</td>
+                            <td className="py-2 px-2"><EditableCell value={a.openSkate} onChange={(v) => updateAttendance(i, 'openSkate', v)} /></td>
+                            <td className="py-2 px-2"><EditableCell value={a.sensorySkate} onChange={(v) => updateAttendance(i, 'sensorySkate', v)} /></td>
+                            <td className="py-2 px-2"><EditableCell value={a.parties} onChange={(v) => updateAttendance(i, 'parties', v)} /></td>
+                            <td className="py-2 px-2"><EditableCell value={a.fieldTrips} onChange={(v) => updateAttendance(i, 'fieldTrips', v)} /></td>
+                            <td className="py-2 px-2"><EditableCell value={a.afterschool} onChange={(v) => updateAttendance(i, 'afterschool', v)} /></td>
+                            <td className="py-2 px-2 bg-indigo-50 font-bold text-right">{total}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* OUTCOMES TAB */}
+          {activeTab === 'outcomes' && (
+            <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+              <h3 className="text-md font-semibold text-gray-800 mb-4">🎯 Program Outcomes (for Grant Reporting)</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 bg-purple-50 rounded-xl">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="font-medium text-purple-800">Families Served</span>
+                    <div className="flex items-center gap-2">
+                      <EditableCell value={outcomes.familiesServed} onChange={(v) => updateOutcome('familiesServed', v)} />
+                      <span className="text-gray-500">/</span>
+                      <EditableCell value={outcomes.familiesTarget} onChange={(v) => updateOutcome('familiesTarget', v)} />
+                    </div>
+                  </div>
+                  <ProgressBar current={outcomes.familiesServed} target={outcomes.familiesTarget} color="bg-purple-500" />
+                </div>
+
+                <div className="p-4 bg-blue-50 rounded-xl">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="font-medium text-blue-800">Surveys Collected</span>
+                    <div className="flex items-center gap-2">
+                      <EditableCell value={outcomes.surveysCollected} onChange={(v) => updateOutcome('surveysCollected', v)} />
+                      <span className="text-gray-500">/</span>
+                      <EditableCell value={outcomes.surveysTarget} onChange={(v) => updateOutcome('surveysTarget', v)} />
+                    </div>
+                  </div>
+                  <ProgressBar current={outcomes.surveysCollected} target={outcomes.surveysTarget} color="bg-blue-500" />
+                </div>
+
+                <div className="p-4 bg-green-50 rounded-xl">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="font-medium text-green-800">Coaches Trained</span>
+                    <div className="flex items-center gap-2">
+                      <EditableCell value={outcomes.coachesTrained} onChange={(v) => updateOutcome('coachesTrained', v)} />
+                      <span className="text-gray-500">/</span>
+                      <EditableCell value={outcomes.coachesTarget} onChange={(v) => updateOutcome('coachesTarget', v)} />
+                    </div>
+                  </div>
+                  <ProgressBar current={outcomes.coachesTrained} target={outcomes.coachesTarget} color="bg-green-500" />
+                </div>
+
+                <div className="p-4 bg-amber-50 rounded-xl">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="font-medium text-amber-800">Sensory Zones Built</span>
+                    <div className="flex items-center gap-2">
+                      <EditableCell value={outcomes.sensoryZones} onChange={(v) => updateOutcome('sensoryZones', v)} />
+                      <span className="text-gray-500">/</span>
+                      <EditableCell value={outcomes.sensoryZonesTarget} onChange={(v) => updateOutcome('sensoryZonesTarget', v)} />
+                    </div>
+                  </div>
+                  <ProgressBar current={outcomes.sensoryZones} target={outcomes.sensoryZonesTarget} color="bg-amber-500" />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TASKS TAB */}
+          {activeTab === 'tasks' && (
+            <div className="space-y-3">
+              <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                <h3 className="text-md font-semibold text-gray-800 mb-3">➕ Add New Task</h3>
+                <div className="flex flex-wrap gap-2">
+                  <input 
+                    type="text" 
+                    value={newTaskTitle} 
+                    onChange={(e) => setNewTaskTitle(e.target.value)} 
+                    placeholder="New task..." 
+                    className="flex-1 min-w-40 p-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" 
+                    onKeyPress={(e) => e.key === 'Enter' && addTask()} 
+                  />
+                  <select 
+                    value={newTaskAssigned} 
+                    onChange={(e) => setNewTaskAssigned(e.target.value)} 
+                    className="p-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    {roles.map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
+                  </select>
+                  <button 
+                    onClick={addTask} 
+                    className="px-4 py-2 bg-indigo-500 text-white rounded-lg text-sm font-medium hover:bg-indigo-600 transition-colors"
+                  >
+                    Add Task
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                <h3 className="text-md font-semibold text-gray-800 mb-3">✅ All Tasks</h3>
+                <div className="space-y-2 max-h-96 overflow-y-auto">
+                  {tasks.map(task => (
+                    <div 
+                      key={task.id} 
+                      className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
+                        task.completed ? 'bg-gray-50 border-gray-100' : 'bg-white border-gray-200 hover:border-indigo-200'
+                      }`}
+                    >
+                      <button 
+                        onClick={() => toggleTask(task.id)} 
+                        className={`w-6 h-6 rounded border-2 flex items-center justify-center text-sm transition-colors ${
+                          task.completed ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 hover:border-indigo-500'
+                        }`}
+                      >
+                        {task.completed && '✓'}
+                      </button>
+                      <div className="flex-1">
+                        <p className={`text-sm ${task.completed ? 'line-through text-gray-400' : 'text-gray-800'}`}>
+                          {task.title}
+                        </p>
+                        <span className="text-xs text-gray-400">{task.assigned} • {task.category}</span>
+                      </div>
+                      <button 
+                        onClick={() => deleteTask(task.id)} 
+                        className="text-gray-400 hover:text-red-500 transition-colors text-lg"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* GRANTS TAB */}
+          {activeTab === 'grants' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <StatCard title="Total Requested" value={`$${totalGrantsRequested.toLocaleString()}`} color="bg-indigo-500" />
+                <StatCard title="Total Received" value={`$${totalGrantsReceived.toLocaleString()}`} color="bg-green-500" />
+                <StatCard title="Grants Awarded" value={grantsAwarded} color="bg-purple-500" />
+                <StatCard title="In Pipeline" value={grants.length} color="bg-blue-500" />
+              </div>
+
+              <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                <h3 className="text-md font-semibold text-gray-800 mb-3">🏆 Grant Pipeline</h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b bg-gray-50">
+                        <th className="text-left py-2 px-2 font-semibold">Funder</th>
+                        <th className="text-left py-2 px-2 font-semibold">Deadline</th>
+                        <th className="text-right py-2 px-2 font-semibold">Requested</th>
+                        <th className="text-right py-2 px-2 font-semibold">Received</th>
+                        <th className="text-left py-2 px-2 font-semibold">Status</th>
+                        <th className="text-left py-2 px-2 font-semibold">Assigned</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {grants.map(g => (
+                        <tr key={g.id} className="border-b hover:bg-gray-50">
+                          <td className="py-2 px-2">
+                            <p className="font-medium text-gray-800">{g.funder}</p>
+                            <p className="text-xs text-gray-400">{g.notes}</p>
+                          </td>
+                          <td className="py-2 px-2 text-gray-600">{g.deadline}</td>
+                          <td className="py-2 px-2">
+                            <EditableCell value={g.amount_requested} onChange={(v) => updateGrant(g.id, 'amount_requested', v)} prefix="$" />
+                          </td>
+                          <td className="py-2 px-2">
+                            <EditableCell value={g.amount_received} onChange={(v) => updateGrant(g.id, 'amount_received', v)} prefix="$" />
+                          </td>
+                          <td className="py-2 px-2">
+                            <select 
+                              value={g.status} 
+                              onChange={(e) => updateGrant(g.id, 'status', e.target.value)} 
+                              className="text-xs p-1 border rounded focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                            >
+                              <option value="draft">Draft</option>
+                              <option value="submitted">Submitted</option>
+                              <option value="awarded">Awarded</option>
+                            </select>
+                          </td>
+                          <td className="py-2 px-2 text-gray-600">{g.assigned}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PARTNERS TAB */}
+          {activeTab === 'partners' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-3 gap-3">
+                <StatCard title="Total Pledged" value={`$${totalSponsorPledged.toLocaleString()}`} color="bg-blue-500" />
+                <StatCard title="Total Received" value={`$${totalSponsorReceived.toLocaleString()}`} color="bg-green-500" />
+                <StatCard title="Active Partners" value={partners.filter(p => p.status === 'active').length} color="bg-purple-500" />
+              </div>
+
+              <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                <h3 className="text-md font-semibold text-gray-800 mb-3">🤝 Sponsor & Partner Tracker</h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b bg-gray-50">
+                        <th className="text-left py-2 px-2 font-semibold">Partner</th>
+                        <th className="text-right py-2 px-2 font-semibold">Ask</th>
+                        <th className="text-right py-2 px-2 font-semibold">Pledged</th>
+                        <th className="text-right py-2 px-2 font-semibold">Received</th>
+                        <th className="text-left py-2 px-2 font-semibold">Status</th>
+                        <th className="text-left py-2 px-2 font-semibold">Assigned</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {partners.map(p => (
+                        <tr key={p.id} className="border-b hover:bg-gray-50">
+                          <td className="py-2 px-2">
+                            <p className="font-medium text-gray-800">{p.name}</p>
+                            <p className="text-xs text-gray-400">{p.category}</p>
+                          </td>
+                          <td className="py-2 px-2 text-right text-gray-600">${p.ask.toLocaleString()}</td>
+                          <td className="py-2 px-2">
+                            <EditableCell value={p.amount_pledged} onChange={(v) => updatePartner(p.id, 'amount_pledged', v)} prefix="$" />
+                          </td>
+                          <td className="py-2 px-2">
+                            <EditableCell value={p.amount_received} onChange={(v) => updatePartner(p.id, 'amount_received', v)} prefix="$" />
+                          </td>
+                          <td className="py-2 px-2">
+                            <select 
+                              value={p.status} 
+                              onChange={(e) => updatePartner(p.id, 'status', e.target.value)} 
+                              className="text-xs p-1 border rounded focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                            >
+                              <option value="prospect">Prospect</option>
+                              <option value="contacted">Contacted</option>
+                              <option value="active">Active</option>
+                            </select>
+                          </td>
+                          <td className="py-2 px-2 text-gray-600">{p.assigned}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* CONTENT TAB */}
+          {activeTab === 'content' && (
+            <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+              <h3 className="text-md font-semibold text-gray-800 mb-3">📱 Weekly Content Cadence</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b bg-gray-50">
+                      <th className="text-left py-2 px-2 font-semibold">Day</th>
+                      <th className="text-left py-2 px-2 font-semibold">SkateHaus Post</th>
+                      <th className="text-left py-2 px-2 font-semibold">Giant Rocket Post</th>
+                      <th className="text-left py-2 px-2 font-semibold">Email/SMS</th>
+                      <th className="text-left py-2 px-2 font-semibold">Outreach</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {contentCalendar.map((c, i) => (
+                      <tr key={i} className="border-b hover:bg-gray-50">
+                        <td className="py-2 px-2 font-medium">{c.day}</td>
+                        <td className="py-2 px-2 text-gray-600">{c.skatehaus}</td>
+                        <td className="py-2 px-2 text-gray-600">{c.giantrocket}</td>
+                        <td className="py-2 px-2 text-gray-600">{c.email}</td>
+                        <td className="py-2 px-2 text-gray-600">{c.outreach}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* TOOLS TAB */}
+          {activeTab === 'tools' && (
+            <div className="space-y-4">
+              <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                <h3 className="text-md font-semibold text-gray-800 mb-3">📝 Notes & Meeting Minutes</h3>
+                <textarea 
+                  value={notes} 
+                  onChange={(e) => { setNotes(e.target.value); markSaved(); }} 
+                  className="w-full h-48 p-3 border rounded-lg resize-none text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" 
+                  placeholder="Meeting notes, action items, ideas..." 
+                />
+              </div>
+              
+              <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                <h3 className="text-md font-semibold text-gray-800 mb-3">🔗 Quick Links</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  <a href="https://grants.gov" target="_blank" rel="noopener noreferrer" className="p-3 bg-gray-50 rounded-lg hover:bg-indigo-50 text-sm transition-colors">🌐 Grants.gov</a>
+                  <a href="https://sam.gov" target="_blank" rel="noopener noreferrer" className="p-3 bg-gray-50 rounded-lg hover:bg-indigo-50 text-sm transition-colors">🏛️ SAM.gov</a>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Footer */}
+          <footer className="mt-4 text-center text-xs text-gray-400">
+            <p>BAU never pauses • Upsell every interaction • Log everything</p>
+            <p className="mt-1">© 2025 The Skate Haus Lounge™ × Giant Rocket's™</p>
+          </footer>
+        </div>
+      );
+    };
+
+    // Render the app
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<Dashboard />);
+  </script>
+</body>
+</html>
